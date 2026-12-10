@@ -75,8 +75,19 @@ the original widgets. To make it match, replace that program with this fork's bu
 3. Open `%LOCALAPPDATA%\PhoneBox\app` and copy `PhoneBoxAgent.exe` somewhere safe, so you can go back.
 4. Copy `PhoneBoxAgent.exe` from the zip into that folder, then start PhoneBox again.
 
-This is the official 0.11.0 source built with only the two widgets changed. It is **not code-signed**, so Windows may
-warn you about it. Check the file against `SHA256SUMS.txt`. A PhoneBox update replaces it with the official program.
+> [!WARNING]
+> **Windows will warn you about this program.** It is not code-signed, so you may see "Windows protected your PC" or an
+> unknown publisher message. If you trust this fork, click **More info**, then **Run anyway**. If you do not, skip this
+> step: the phone app works with the official PC program.
+
+To check your download, run this in PowerShell and compare the result with `SHA256SUMS.txt`:
+
+```powershell
+Get-FileHash PhoneBoxAgent-0.11.0-stocks-news-win-x64.zip
+```
+
+This is the official 0.11.0 source built with only the two widgets changed. A PhoneBox update replaces it with the
+official program.
 
 ## License
 
