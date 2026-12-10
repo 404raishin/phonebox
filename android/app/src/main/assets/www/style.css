@@ -2838,3 +2838,22 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 .cb-row:focus-visible { outline: 2px solid var(--accent, #4c8dff); outline-offset: 1px; }
 .cb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 .cb-row small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+/* ---------- stocks: the list looks like exchange rates, the chart tiles like the metric tiles ---------- */
+.w-stocks { padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; --c: #34d399; }
+.w-stocks .sk-row { grid-template-columns: var(--sk-name, 3.9em) minmax(0, 1fr) 4.8em 5.4em; gap: 10px; }
+.w-stocks .sk-row .sk-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-stocks .sk-row .sk-line { width: 100%; height: 22px; opacity: .8; }
+.w-stocks .sk-row .sk-value { font-weight: 500; text-align: right; white-space: nowrap; }
+.w-stocks .sk-row .chg { text-align: right; }
+.w-stocks .sk-line path { vector-effect: non-scaling-stroke; }
+.w-stocks .stale { opacity: .45; }
+.w.w-stocks.sk-charts { padding: 0; background: transparent; border-color: transparent; box-shadow: none; }
+.sk-grid { flex: 1; min-height: 0; display: grid; gap: 8px; }
+.sk-tile { position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 9px 11px; border-radius: 14px; }
+.sk-tile > * { display: block; position: relative; white-space: nowrap; }
+.sk-tile .sk-name { font-size: 11px; letter-spacing: .14em; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.sk-tile .sk-value { font-size: clamp(16px, 8cqh, 30px); font-weight: 500; letter-spacing: -.02em; }
+.sk-tile .chg { font-size: 12px; font-weight: 500; }
+.sk-tile .sk-line { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 48%; opacity: .65; }
+.sk-tile .empty { grid-column: 1 / -1; }

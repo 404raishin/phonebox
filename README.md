@@ -1,3 +1,5 @@
+> **Fork note:** this is an unofficial fork of [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox) with a redesigned Stocks widget. See [FORK.md](FORK.md).
+
 <p align="center"><img src="agent/PhoneBox.Agent/phonebox.ico" width="72" alt="PhoneBox icon"></p>
 
 <h1 align="center">PhoneBox</h1>
