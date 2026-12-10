@@ -2847,6 +2847,15 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 .w-stocks .sk-row .sk-value { font-weight: 500; text-align: right; white-space: nowrap; }
 .w-stocks .sk-row .chg { text-align: right; }
 .w-stocks .sk-line path { vector-effect: non-scaling-stroke; }
+.w-stocks .sk-tag { margin-left: 5px; font-size: 9px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+/* in the list the session tags form their own column, however long the ticker is */
+.w-stocks .sk-row .sk-name { display: flex; align-items: baseline; }
+.w-stocks .sk-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.w-stocks .sk-row .sk-tag { flex: none; width: 3.2em; }
+.w-stocks .sk-row .sk-tag:empty { display: none; }
+/* on a chart tile the tag sits in the top right corner */
+.w-stocks .sk-tile .sk-name { display: flex; align-items: baseline; }
+.w-stocks .sk-tile .sk-tag { flex: none; letter-spacing: .06em; }
 .w-stocks .stale { opacity: .45; }
 .w.w-stocks.sk-charts { padding: 0; background: transparent; border-color: transparent; box-shadow: none; }
 .sk-grid { flex: 1; min-height: 0; display: grid; gap: 8px; }

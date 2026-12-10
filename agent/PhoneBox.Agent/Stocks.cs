@@ -29,7 +29,7 @@ public sealed partial class StockService(ConfigStore config, ILogger<StockServic
         { Timeout = TimeSpan.FromMilliseconds(TimeoutMs), MaxResponseContentBufferSize = 2 * 1024 * 1024 };
 
     internal StockService(ConfigStore config, ILogger<StockService> log, HttpClient http) : this(config, log)
-        => _http = http;
+        => _http = _extendedHttp = http;
 
     [GeneratedRegex(@"v_(\w+)=""([^""]*)""")]
     private static partial Regex LineRe();

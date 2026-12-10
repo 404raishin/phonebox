@@ -1,7 +1,8 @@
 # PhoneBox: Stocks and News redesign (unofficial fork)
 
 **This is not the original PhoneBox.** The original project, with its documentation, features and official downloads,
-is [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox). This fork only changes the **Stocks** and **News feeds** widgets.
+is [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox). This fork only changes the **Stocks** and **News feeds** widgets,
+and adds US extended-hours prices to Stocks.
 
 ## What I changed
 
@@ -31,6 +32,23 @@ from Tencent's feed itself (see [PRIVACY.md](PRIVACY.md)). The original project 
 
 The **Display mode**, **Chart grid** and **Price colours** settings work as before.
 
+### US pre-market, post-market and overnight prices
+
+Outside regular hours, US rows show the latest extended-hours price, a line for that session, and the change from the last
+regular close, with a tag next to it. Sessions follow the traditional New York times:
+
+| Tag | New York time | Source |
+| --- | --- | --- |
+| `PRE` | 04:00 to 09:30, Monday to Friday | Yahoo Finance |
+| `POST` | 16:00 to 20:00, Monday to Friday | Yahoo Finance |
+| `24H` | 20:00 to 04:00, Sunday to Thursday nights | Nasdaq |
+
+- **Needs this fork's PC program** (below). With the official program the rows simply show the regular close.
+- Regular hours, other markets and weekends look as before. A row also shows the close until its session has traded
+  (Nasdaq's overnight trading starts at 21:00).
+- Both sources are free, unofficial endpoints. If one stops answering, the row goes back to the close.
+- The Custom HTML version does not have this.
+
 ### News feeds
 
 ![Market News](docs/fork/market-news.png)
@@ -58,17 +76,17 @@ the Stocks and News feeds widgets changed, signed with a different key.
    [original project](https://github.com/ersinkoc/phonebox).
 2. Turn off automatic updates in its settings.
 3. Remove the official phone app (this clears its data on the phone): `adb uninstall net.oxog.phonebox.deskpanel`
-4. Install this one: `adb install PhoneBox-0.11.0-stocks-news.apk`
+4. Install this one: `adb install PhoneBox-0.11.0-stocks-extended.apk`
 
-If you already have an earlier APK from this fork, skip step 3 and run `adb install -r PhoneBox-0.11.0-stocks-news.apk`.
+If you already have an earlier APK from this fork, skip step 3 and run `adb install -r PhoneBox-0.11.0-stocks-extended.apk`.
 
 This build does not update itself.
 
-## PC program for the Live preview (optional, Windows x64)
+## PC program (Windows x64)
 
-The **Live preview** in PhoneBox Settings is drawn by the program on your computer, so with only the APK it still shows
-the original widgets. To make it match, replace that program with this fork's build
-(`PhoneBoxAgent-0.11.0-stocks-news-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
+You need this for the pre-market, post-market and overnight prices. It also makes the **Live preview** in PhoneBox
+Settings match the phone. Replace the program on your computer with this fork's build
+(`PhoneBoxAgent-0.11.0-stocks-extended-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
 
 1. Install the official PhoneBox 0.11.0 first and keep automatic updates off.
 2. Quit PhoneBox from its tray icon.
@@ -78,15 +96,15 @@ the original widgets. To make it match, replace that program with this fork's bu
 > [!WARNING]
 > **Windows will warn you about this program.** It is not code-signed, so you may see "Windows protected your PC" or an
 > unknown publisher message. If you trust this fork, click **More info**, then **Run anyway**. If you do not, skip this
-> step: the phone app works with the official PC program.
+> step: the phone app works with the official PC program, without the extended-hours prices.
 
 To check your download, run this in PowerShell and compare the result with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash PhoneBoxAgent-0.11.0-stocks-news-win-x64.zip
+Get-FileHash PhoneBoxAgent-0.11.0-stocks-extended-win-x64.zip
 ```
 
-This is the official 0.11.0 source built with only the two widgets changed. A PhoneBox update replaces it with the
+This is the official 0.11.0 source built with the two widgets changed and the extended-hours prices added. A PhoneBox update replaces it with the
 official program.
 
 ## AI quotas without opening a CLI

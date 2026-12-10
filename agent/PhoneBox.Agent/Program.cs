@@ -642,6 +642,13 @@ app.MapGet("/api/stocks", (StockService stocks, ConfigStore cfg) =>
     var (quotes, updated, error) = stocks.Snapshot();
     return Results.Json(new { quotes, updated, error });
 });
+// US pre-market, post-market and overnight prices for one symbol; session is null outside those hours.
+app.MapGet("/api/stocks/extended", async (StockService stocks, ConfigStore cfg, string? code) =>
+{
+    if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks")) return Results.NotFound();
+    var (session, points, total) = await stocks.ExtendedAsync(code ?? "");
+    return Results.Json(new { session, points, total });
+});
 // Intraday minute prices for one symbol (the Stocks widget's chart mode).
 app.MapGet("/api/stocks/minutes", async (StockService stocks, ConfigStore cfg, string? code) =>
 {

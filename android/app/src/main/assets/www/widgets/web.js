@@ -227,6 +227,21 @@ async function stockSeries(q, allCodes) {
   return { points, total };
 }
 
+// US pre-market, post-market and overnight (24H) prices, from the agent. Null in regular hours, for other markets,
+// with an agent that doesn't have them, or when the session has no trades yet: the row then shows the regular day.
+const stockSessions = { pre: 'PRE', post: 'POST', night: '24H' };
+async function stockExtended(q) {
+  if (!q.code.startsWith('us')) return null;
+  try {
+    const e = await api('/stocks/extended?code=' + encodeURIComponent(q.code), 'GET', 15_000);
+    const points = Array.isArray(e.points) ? e.points : [];
+    if (!stockSessions[e.session] || !points.length) return null;
+    const last = Number(points[points.length - 1][1]);
+    // these feeds carry sub-penny prices: whole cents from $1 up, like the regular quote
+    return { tag: stockSessions[e.session], price: last >= 1 ? Math.round(last * 100) / 100 : last, series: { points, total: e.total } };
+  } catch (_) { return null; }
+}
+
 function stockChart(svg, { points, total }, prev, colour) {
   const shape = (attrs) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -275,9 +290,18 @@ W.stocks = {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('class', 'sk-line');
-      const name = h('b', 'sk-name', stockLabel(q)), value = h('span', 'sk-value'), change = h('span', 'chg');
+      const tag = h('small', 'sk-tag');
+      const name = h('b', 'sk-name', h('span', 'sk-label', stockLabel(q)), tag), value = h('span', 'sk-value'), change = h('span', 'chg');
       const row = chartMode ? h('div', 'sk-tile card', svg, name, value, change) : h('div', 'fx-i sk-row', name, svg, value, change);
-      return { row, svg, value, change };
+      return { row, svg, value, change, tag, shown: false };
+    };
+
+    const show = (item, value, pct, tag) => {
+      item.value.textContent = price.format(value);
+      item.change.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct).toFixed(2) + '%';
+      item.change.style.color = colourOf(pct);
+      item.tag.textContent = tag;
+      item.shown = true;
     };
 
     const load = every(30_000, async () => {
@@ -297,26 +321,37 @@ W.stocks = {
           items = quotes.map(build);
           list.replaceChildren(...items.map(item => item.row));
           // one name column for every row, so the lines start together: wider when a row shows a name, not a ticker
+          // (set again below once the session tags are known)
           list.style.setProperty('--sk-name', codes.every(c => c.startsWith('us')) ? '3.9em' : '8em');
         }
         status.textContent = d.error ? stockText('Some data may be stale')
           : d.updated ? new Date(d.updated).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '';
         await Promise.all(quotes.map(async (q, i) => {
           const item = items[i];
-          const pct = q.changePct || 0;
-          item.value.textContent = price.format(q.price);
-          item.change.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct).toFixed(2) + '%';
-          item.change.style.color = colourOf(pct);
+          // a new row shows the regular day at once; later rounds wait, so a row in extended hours doesn't flicker
+          if (!item.shown) show(item, q.price, q.changePct || 0, '');
           try {
-            const series = await stockSeries(q, codes);
-            const last = series.points.length ? series.points[series.points.length - 1][1] : q.price;
-            const prev = q.prevClose > 0 ? q.prevClose : last;
-            stockChart(item.svg, series, prev, colourOf(last - prev));
+            const extended = await stockExtended(q);
+            if (extended) {
+              // outside regular hours the quote is the last close, which the change is measured from
+              const pct = (extended.price / q.price - 1) * 100;
+              show(item, extended.price, pct, extended.tag);
+              stockChart(item.svg, extended.series, q.price, colourOf(pct));
+            } else {
+              show(item, q.price, q.changePct || 0, '');
+              const series = await stockSeries(q, codes);
+              const last = series.points.length ? series.points[series.points.length - 1][1] : q.price;
+              const prev = q.prevClose > 0 ? q.prevClose : last;
+              stockChart(item.svg, series, prev, colourOf(last - prev));
+            }
             item.row.classList.toggle('stale', Boolean(d.error));
           } catch (_) {
             item.row.classList.add('stale'); // an old chart stays, dimmed
           }
         }));
+        // the name column makes room for the session tag
+        const names = codes.every(c => c.startsWith('us')) ? '3.9em' : '8em';
+        list.style.setProperty('--sk-name', items.some(item => item.tag.textContent) ? `calc(${names} + 2.4em)` : names);
       } catch (_) {
         status.textContent = key ? stockText('Some data may be stale') : '';
         // chart mode has no title line: the dimmed tiles are its stale notice
