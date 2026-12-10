@@ -85,7 +85,7 @@ W.feeds = {
       if (key === lastKey) return;
       lastKey = key;
       const err = (data?.errors || []).filter((e) => !only || e.toLowerCase().startsWith(only + ':'));
-      sub.replaceChildren(...(err.length ? [icon('warn')] : []));
+      sub.replaceChildren(...(err.length ? [icon('warn')] : []), data?.updated ? ago(data.updated) : '');
       sub.title = err.join('\n');
       if (!data) return;
       if (!items.length) {
@@ -95,20 +95,28 @@ W.feeds = {
       }
       // the list is rebuilt every minute (the ages): keep where it was scrolled to
       const top = list.scrollTop;
-      list.replaceChildren(...items.map((it) => {
+      list.replaceChildren(...items.map((it, n) => {
         const meta = [showSource ? it.source : '', showTime && it.published ? ago(it.published) : ''].filter(Boolean).join(' · ');
         const link = it.openable && canOpen;
-        const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('div', 'fd-t', it.title), meta ? h('div', 'fd-m', meta) : null);
+        const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('span', 'fd-r', n + 1), h('div', 'fd-b', h('div', 'fd-t', it.title), meta ? h('div', 'fd-m', meta) : null));
         row.onclick = () => open(it);
         return row;
       }));
       list.scrollTop = top;
+      fit();
+    };
+    // show whole rows only (33px = a row and its gap); the list still scrolls
+    const fit = () => {
+      const room = box.clientHeight - list.offsetTop - 9;
+      if (lineCount > 1 || room < 30) return;
+      list.style.flex = 'none';
+      list.style.height = `${Math.floor((room + 3) / 33) * 33 - 3}px`;
     };
     const load = every(60_000, async () => {
       try { data = await api('/feeds', 'GET', 5000); lastKey = ''; render(); }
       catch (_) { if (!data) list.replaceChildren(h('div', 'empty', t('w.offline'))); return false; }
     });
-    return { update() { load(); render(); } };
+    return { update() { load(); render(); fit(); } };
   },
 };
 

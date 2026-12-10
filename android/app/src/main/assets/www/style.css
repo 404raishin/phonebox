@@ -2857,3 +2857,14 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 .sk-tile .chg { font-size: 12px; font-weight: 500; }
 .sk-tile .sk-line { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 48%; opacity: .65; }
 .sk-tile .empty { grid-column: 1 / -1; }
+
+/* ---------- news feeds, laid out like Hacker News ---------- */
+.w-feeds { padding: 9px 12px; gap: 4px; }
+.fd-i { display: flex; gap: 8px; align-items: flex-start; border-left: 0; padding-left: 0; }
+.fd-r { flex: 0 0 18px; width: 18px; text-align: right; font-size: 11px; font-weight: 700; color: var(--c); padding-top: 1px; }
+.fd-b { min-width: 0; flex: 1; }
+/* an article already opened from this phone */
+.fd-i.link.read .fd-r { color: var(--dim); }
+/* scrolling stops on a whole row */
+.fd-list { scroll-snap-type: y mandatory; }
+.fd-i { scroll-snap-align: start; }
