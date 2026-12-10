@@ -64,6 +64,20 @@ If you already have an earlier APK from this fork, skip step 3 and run `adb inst
 
 This build does not update itself.
 
+## PC program for the Live preview (optional, Windows x64)
+
+The **Live preview** in PhoneBox Settings is drawn by the program on your computer, so with only the APK it still shows
+the original widgets. To make it match, replace that program with this fork's build
+(`PhoneBoxAgent-0.11.0-stocks-news-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
+
+1. Install the official PhoneBox 0.11.0 first and keep automatic updates off.
+2. Quit PhoneBox from its tray icon.
+3. Open `%LOCALAPPDATA%\PhoneBox\app` and copy `PhoneBoxAgent.exe` somewhere safe, so you can go back.
+4. Copy `PhoneBoxAgent.exe` from the zip into that folder, then start PhoneBox again.
+
+This is the official 0.11.0 source built with only the two widgets changed. It is **not code-signed**, so Windows may
+warn you about it. Check the file against `SHA256SUMS.txt`. A PhoneBox update replaces it with the official program.
+
 ## License
 
 MIT, same as the original. See [LICENSE](LICENSE).
