@@ -34,14 +34,14 @@ The **Display mode**, **Chart grid** and **Price colours** settings work as befo
 
 ### US pre-market, post-market and overnight prices
 
-Outside regular hours, US rows show the latest extended-hours price, a line for that session, and the change from the last
-regular close, with a tag next to it. Sessions follow the traditional New York times:
-
 ![Pre-market in the price list](docs/fork/extended-list.png)
 
 ![Pre-market on chart tiles](docs/fork/extended-charts.png)
 
 *Pre-market, sample tickers.*
+
+Outside regular hours, US rows show the latest extended-hours price, a line for that session, and the change from the last
+regular close, with a tag next to it. Sessions follow the traditional New York times:
 
 | Tag | New York time | Source |
 | --- | --- | --- |
