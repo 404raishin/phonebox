@@ -1,0 +1,142 @@
+<style>
+  /* values copied from PhoneBox's own style.css, so the widget looks like the built-in ones */
+  body { font-variant-numeric: tabular-nums; }
+  #head { display: none; }
+  #grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
+          gap: 8px; height: 100%; }
+  .stale { opacity: .45; }
+  svg * { vector-effect: non-scaling-stroke; }
+
+  /* chart mode: like the CPU / GPU / RAM tiles */
+  .tile { position: relative; min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box; padding: 9px 11px;
+          background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; }
+  .sym { font-size: 11px; letter-spacing: .14em; font-weight: 700; color: #8a94a3; }
+  .price { position: relative; margin-top: 1px; font-size: clamp(16px, min(8vh, 5.2vw), 30px); font-weight: 500;
+           letter-spacing: -.02em; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
+  .pct { position: relative; font-size: clamp(10px, 3.6vh, 13px); white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
+  .tile svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 48%; opacity: .65; }
+
+  /* list mode: like the exchange-rate widget */
+  body.list { box-sizing: border-box; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .list #head { display: flex; align-items: baseline; font-size: 11px; letter-spacing: .12em; font-weight: 700; color: #34d399; }
+  #time { margin-left: auto; font-size: 10.5px; letter-spacing: 0; font-weight: 400; color: #5b6472; }
+  .list #grid { flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column;
+                justify-content: space-evenly; gap: 2px; }
+  .list .tile { display: grid; grid-template-columns: 3.9em minmax(0, 1fr) 4.8em 5.4em; align-items: center; gap: 10px;
+                overflow: visible; padding: 0; background: none; border: 0; border-radius: 0;
+                font-size: clamp(11px, 7vh, 15px); }
+  .list .sym { font-size: inherit; letter-spacing: 0; }
+  .list .tile svg { position: static; width: 100%; height: 22px; opacity: .8; }
+  .list .price { margin: 0; font-size: inherit; letter-spacing: 0; text-align: right; text-shadow: none; }
+  .list .pct { font-size: .8em; font-weight: 600; text-align: right; text-shadow: none; }
+
+  @media (max-aspect-ratio: 1/1) { body:not(.list) #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<div id="head">STOCKS<span id="time"></span></div>
+<div id="grid"></div>
+<script>
+(() => {
+  // ---------------- settings: edit these ----------------
+  const MODE = 'chart';   // 'chart' = intraday chart tiles, 'list' = price list
+  const SYMBOLS = ['MSFT', 'AMZN', 'META', 'TSLA', 'AMD', 'NFLX', 'SPY', 'DIA'];   // US tickers only
+  const UP = '#4ade80', DOWN = '#f87171';   // swap them for red-on-rise
+  const REFRESH_MS = 30000;
+  // ------------------------------------------------------
+
+  const LIST = MODE === 'list';
+  if (LIST) document.body.classList.add('list');
+
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const shape = (tag, attrs) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  };
+  const colourOf = change => change > 0 ? UP : change < 0 ? DOWN : '#8a94a3';
+
+  const tiles = new Map(SYMBOLS.map(symbol => {
+    const box = el('div', 'tile stale');
+    const sym = el('div', 'sym', symbol);
+    const price = el('div', 'price', '—');
+    const pct = el('div', 'pct', ' ');
+    const chart = shape('svg', { viewBox: '0 0 390 100', preserveAspectRatio: 'none' });
+    box.append(...(LIST ? [sym, chart, price, pct] : [chart, sym, price, pct]));
+    document.getElementById('grid').append(box);
+    return [symbol, { box, price, pct, chart }];
+  }));
+
+  async function get(url) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 10000);
+    try {
+      const res = await fetch(url, { cache: 'no-store', signal: abort.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.arrayBuffer();
+    } finally { clearTimeout(timer); }
+  }
+
+  // quote lines look like v_usAAPL="..~name~AAPL.OQ~price~prevClose~.."
+  async function quotes() {
+    const text = new TextDecoder('gb18030').decode(
+      await get('https://qt.gtimg.cn/q=' + SYMBOLS.map(s => 'us' + s).join(',')));
+    const out = new Map();
+    for (const m of text.matchAll(/v_us(\w+)="([^"]*)"/g)) {
+      const f = m[2].split('~');
+      const q = { full: f[2], price: +f[3], prev: +f[4], change: +f[31], pct: +f[32] };
+      if (q.price > 0) out.set(m[1], q);
+    }
+    return out;
+  }
+
+  // minute data needs the exchange suffix (AAPL.OQ, BE.N, VOO.AM), which the quote line gives
+  async function minutes(full) {
+    const json = JSON.parse(new TextDecoder().decode(
+      await get('https://web.ifzq.gtimg.cn/appstock/app/UsMinute/query?code=us' + encodeURIComponent(full))));
+    return json.data['us' + full].data.data
+      .map(row => row.split(' '))
+      .map(([hhmm, price]) => [(+hhmm.slice(0, 2)) * 60 + (+hhmm.slice(2)) - 570, +price])
+      .filter(([t, p]) => t >= 0 && t <= 390 && p > 0);
+  }
+
+  // x is the 09:30-16:00 session, so a half-finished day only fills part of the width
+  function draw(chart, points, prev) {
+    if (points.length < 2) { chart.replaceChildren(); return; }
+    const values = points.map(p => p[1]).concat(prev);
+    const lo = Math.min(...values), span = (Math.max(...values) - lo) || 1;
+    const y = p => (96 - (p - lo) / span * 92).toFixed(2);
+    const line = points.map(([t, p], i) => (i ? 'L' : 'M') + t + ' ' + y(p)).join('');
+    const colour = colourOf(points[points.length - 1][1] - prev);
+    chart.replaceChildren(
+      shape('path', { d: line + `L${points[points.length - 1][0]} ${y(prev)}L${points[0][0]} ${y(prev)}Z`,
+                      fill: colour, 'fill-opacity': '.16' }),
+      shape('path', { d: `M0 ${y(prev)}H390`, stroke: '#8a94a3', 'stroke-opacity': '.6',
+                      'stroke-dasharray': '3 3', fill: 'none' }),
+      shape('path', { d: line, stroke: colour, 'stroke-width': '1.6', 'stroke-linejoin': 'round', fill: 'none' }));
+  }
+
+  async function refresh() {
+    let latest = new Map();
+    try { latest = await quotes(); } catch (e) { console.error(e); }
+    await Promise.all(SYMBOLS.map(async symbol => {
+      const tile = tiles.get(symbol), q = latest.get(symbol);
+      if (!q) { tile.box.classList.add('stale'); return; }
+      tile.price.textContent = q.price.toFixed(2);
+      tile.pct.textContent = (q.change > 0 ? '▲ ' : q.change < 0 ? '▼ ' : '') + Math.abs(q.pct).toFixed(2) + '%';
+      tile.pct.style.color = colourOf(q.change);
+      try {
+        draw(tile.chart, await minutes(q.full), q.prev);
+        tile.box.classList.remove('stale');
+      } catch (e) { console.error(e); tile.box.classList.add('stale'); }
+    }));
+    if (latest.size) document.getElementById('time').textContent =
+      new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    setTimeout(refresh, REFRESH_MS);
+  }
+  refresh();
+})();
+</script>

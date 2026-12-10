@@ -31,7 +31,12 @@ from Tencent's feed itself (see [PRIVACY.md](PRIVACY.md)). The original project 
 
 The **Display mode**, **Chart grid** and **Price colours** settings work as before.
 
-## Install
+## Keep the official app: Custom HTML version
+
+Don't want to replace the app? The same design also comes as a **Custom HTML** widget that you paste into the official
+PhoneBox. **[Tutorial and code](custom-html/)** (US tickers only).
+
+## Install the APK
 
 Get the APK from [Releases](https://github.com/404raishin/phonebox/releases). It is the official 0.11.0 app with only
 the Stocks widget replaced, signed with a different key.
