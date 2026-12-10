@@ -89,6 +89,12 @@ Get-FileHash PhoneBoxAgent-0.11.0-stocks-news-win-x64.zip
 This is the official 0.11.0 source built with only the two widgets changed. A PhoneBox update replaces it with the
 official program.
 
+## AI quotas without opening a CLI
+
+**[Setup for Codex, Antigravity and Claude](claude-token/)** (Windows, works with the official app too). Includes an
+experimental script that renews Claude Code's sign-in so you should not have to open the CLI yourself; renewal after
+expiry is not yet confirmed.
+
 ## License
 
 MIT, same as the original. See [LICENSE](LICENSE).
