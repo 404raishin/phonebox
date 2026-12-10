@@ -110,8 +110,9 @@ To check your download, run this in PowerShell and compare the result with `SHA2
 Get-FileHash PhoneBoxAgent-0.11.0-stocks-extended-win-x64.zip
 ```
 
-This is the official 0.11.0 source built with the two widgets changed and the extended-hours prices added. A PhoneBox update replaces it with the
-official program.
+This is the official 0.11.0 source built with the two widgets changed, the extended-hours prices added, and a shorter wait after a failed Antigravity
+quota read (3 minutes instead of 30, unless `agy` asks you to sign in). A PhoneBox update replaces it with the official
+program.
 
 ## AI quotas without opening a CLI
 

@@ -165,7 +165,7 @@ public sealed partial class QuotaMonitor
             _antigravityCliFailedAt = 0;
             _antigravityNeedsSignIn = false;
         }
-        else if (AntigravityCliDue(_antigravityCliFailedAt, clock()))
+        else if (AntigravityCliDue(_antigravityCliFailedAt, clock(), _antigravityNeedsSignIn))
         {
             AntigravityCliRead cliRead;
             try
@@ -193,13 +193,13 @@ public sealed partial class QuotaMonitor
                 return true;
             }
 
-            // a CLI that is not signed in can open Antigravity's sign-in on each run (#861): after a failed read it is
-            // asked again only after AntigravityCliRetryMs, while the app's own server is still read on every refresh
+            // a CLI that is not signed in can open Antigravity's sign-in on each run (#861): then it is asked again only
+            // after AntigravityCliRetryMs, and after any other failure sooner; the app's own server is read on every refresh
             _antigravityCliFailedAt = clock();
             _antigravityNeedsSignIn = cliRead.Outcome == AntigravityCliOutcome.AuthRequired;
             log.LogInformation(_antigravityNeedsSignIn
                 ? "Antigravity CLI needs sign-in: asked again in 30 minutes"
-                : "Antigravity CLI gave no quota (not signed in?): asked again in 30 minutes");
+                : "Antigravity CLI gave no quota: asked again in 3 minutes");
         }
 
         if (endpoints.Length == 0 && cli is null)
@@ -221,8 +221,11 @@ public sealed partial class QuotaMonitor
     /// <summary>When the last CLI read failed (Environment.TickCount64), or 0.</summary>
     private long _antigravityCliFailedAt;
 
-    /// <summary>How long a failed CLI read waits before the CLI is run again.</summary>
+    /// <summary>How long the CLI waits to be run again after it asked for a sign-in.</summary>
     internal const long AntigravityCliRetryMs = 30 * 60_000;
+
+    /// <summary>How long it waits after any other failed read, such as a slow answer.</summary>
+    internal const long AntigravityCliFailedRetryMs = 3 * 60_000;
 
     /// <summary>Minimum gap before a manual /api/refresh may retry a failed CLI read.</summary>
     internal const long AntigravityCliRefreshCooldownMs = 60_000;
@@ -243,8 +246,9 @@ public sealed partial class QuotaMonitor
         return delay;
     }
 
-    /// <summary>Whether the CLI may run now: never failed, or failed at least <see cref="AntigravityCliRetryMs"/> ago.</summary>
-    internal static bool AntigravityCliDue(long failedAt, long now) => failedAt == 0 || now - failedAt >= AntigravityCliRetryMs;
+    /// <summary>Whether the CLI may run now: it never failed, or its wait for that kind of failure is over.</summary>
+    internal static bool AntigravityCliDue(long failedAt, long now, bool needsSignIn = true) =>
+        failedAt == 0 || now - failedAt >= (needsSignIn ? AntigravityCliRetryMs : AntigravityCliFailedRetryMs);
 
     /// <summary>Finds the CLI on PATH or in a standard per-user installation.</summary>
     private static string? FindAntigravityCli() => ToolProcess.Find("agy") ?? AntigravityCliCandidates(

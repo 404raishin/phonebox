@@ -60,7 +60,9 @@ powershell -ExecutionPolicy Bypass -File .\add-claude-token-task.ps1 -Remove
 
 - With Antigravity 2.39, PhoneBox 0.11.0 cannot read quotas from the desktop app
   ([#1535](https://github.com/ersinkoc/phonebox/issues/1535)), so it uses `agy`.
-- If one read fails, PhoneBox waits 30 minutes before trying again. To retry now (at least a minute after the failure):
+- If one read fails, the official PhoneBox 0.11.0 waits 30 minutes before trying again. This fork's
+  [PC program](https://github.com/404raishin/phonebox/releases) waits 3 minutes, and 30 only when `agy` asks you to sign
+  in. To retry now (at least a minute after the failure):
 
 ```powershell
 Invoke-RestMethod -Method Post http://127.0.0.1:8765/api/refresh
