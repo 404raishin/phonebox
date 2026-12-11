@@ -102,6 +102,7 @@ builder.Services.AddSingleton<ControlDeck>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
 builder.Services.AddSingleton<PushStore>();
 builder.Services.AddSingleton<StockService>();
+builder.Services.AddSingleton(_ => new TokenMonitor());
 // Phone bridge (macOS only): clipboard sharing with the paired phone. Every switch is off until Settings turns it on.
 builder.Services.AddSingleton<BridgeStream>();
 #if !WINDOWS
@@ -641,6 +642,12 @@ app.MapGet("/api/stocks", (StockService stocks, ConfigStore cfg) =>
     if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks")) return Results.NotFound();
     var (quotes, updated, error) = stocks.Snapshot();
     return Results.Json(new { quotes, updated, error });
+});
+// The Token Monitor widget: totals and limits from that app's data file, read only while an enabled page has the widget.
+app.MapGet("/api/tokenmonitor", (TokenMonitor monitor, ConfigStore cfg) =>
+{
+    if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "token-monitor")) return Results.NotFound();
+    return Results.Json(new { summary = monitor.Read(DateTimeOffset.Now) });
 });
 // US pre-market, post-market and overnight prices for one symbol; session is null outside those hours.
 app.MapGet("/api/stocks/extended", async (StockService stocks, ConfigStore cfg, string? code) =>

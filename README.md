@@ -1,8 +1,8 @@
-# PhoneBox: Stocks and News redesign (unofficial fork)
+# PhoneBox: Stocks, News and Token Monitor (unofficial fork)
 
 **This is not the original PhoneBox.** The original project, with its documentation, features and official downloads,
-is [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox). This fork only changes the **Stocks** and **News feeds** widgets,
-and adds US extended-hours prices to Stocks.
+is [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox). This fork changes the **Stocks** and **News feeds** widgets,
+adds US extended-hours prices to Stocks, and adds a **Token Monitor** widget.
 
 ## What I changed
 
@@ -68,6 +68,33 @@ regular close, with a tag next to it. Sessions follow the traditional New York t
 
 *Sample headlines, not real news.*
 
+## Token Monitor widget
+
+![Token Monitor](docs/fork/token-monitor.png)
+
+*Made-up numbers.*
+
+Shows the data of [Javis603/token-monitor](https://github.com/Javis603/token-monitor) (MIT) on the phone: tokens and cost for
+today, this month or all time, the top models, and what is left of each AI limit. It is an ordinary widget: add it from
+**Layout › Pages › Add a widget › Token Monitor**, or leave it out. The AI Quota widget stays as it was.
+
+- Install and run Token Monitor on the same computer. Turn on its launch-at-login setting so the numbers keep updating
+  after a restart.
+- The PC program reads Token Monitor's local file (`%APPDATA%\Token Monitor\hub-devices.json`). No server, key or extra
+  script. Account names and e-mail addresses are not sent to the phone.
+- If Token Monitor syncs several computers into that file, their totals are added together.
+- **Needs this fork's PC program** (below). Tried on Windows only.
+- The file is Token Monitor's own format, so an update of Token Monitor could break the widget.
+
+## When a widget is too small
+
+**Stocks** (list and charts) and **Token Monitor** no longer squash or cut off their content when you resize them:
+
+- Swipe up and down inside the widget. A swipe stops on a whole row or card.
+- It also moves to the next screenful every 8 seconds, and waits 20 seconds after you touch it.
+- Change the time with the widget option **Next screen every (seconds, 0 = off)**.
+- A small Token Monitor widget shows one card at a time. A small chart grid shows fewer, readable tiles per screen.
+
 ## Keep the official app: Custom HTML version
 
 Don't want to replace the app? The same Stocks design also comes as a **Custom HTML** widget that you paste into the official
@@ -75,24 +102,24 @@ PhoneBox. **[Tutorial and code](custom-html/)** (US tickers only).
 
 ## Install the APK
 
-Get the APK from [Releases](https://github.com/404raishin/phonebox/releases). It is the official 0.11.0 app with only
-the Stocks and News feeds widgets changed, signed with a different key.
+Get the APK from [Releases](https://github.com/404raishin/phonebox/releases). It is the official 0.11.0 app with the
+Stocks and News feeds widgets changed and the Token Monitor widget added, signed with a different key.
 
 1. Install the official PhoneBox 0.11.0 on your computer first, from the
    [original project](https://github.com/ersinkoc/phonebox).
 2. Turn off automatic updates in its settings.
 3. Remove the official phone app (this clears its data on the phone): `adb uninstall net.oxog.phonebox.deskpanel`
-4. Install this one: `adb install PhoneBox-0.11.0-stocks-extended.apk`
+4. Install this one: `adb install PhoneBox-0.11.0-token-monitor.apk`
 
-If you already have an earlier APK from this fork, skip step 3 and run `adb install -r PhoneBox-0.11.0-stocks-extended.apk`.
+If you already have an earlier APK from this fork, skip step 3 and run `adb install -r PhoneBox-0.11.0-token-monitor.apk`.
 
 This build does not update itself.
 
 ## PC program (Windows x64)
 
-You need this for the pre-market, post-market and overnight prices. It also makes the **Live preview** in PhoneBox
+You need this for the Token Monitor widget and for the pre-market, post-market and overnight prices. It also makes the **Live preview** in PhoneBox
 Settings match the phone. Replace the program on your computer with this fork's build
-(`PhoneBoxAgent-0.11.0-stocks-extended-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
+(`PhoneBoxAgent-0.11.0-token-monitor-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
 
 1. Install the official PhoneBox 0.11.0 first and keep automatic updates off.
 2. Quit PhoneBox from its tray icon.
@@ -102,15 +129,15 @@ Settings match the phone. Replace the program on your computer with this fork's 
 > [!WARNING]
 > **Windows will warn you about this program.** It is not code-signed, so you may see "Windows protected your PC" or an
 > unknown publisher message. If you trust this fork, click **More info**, then **Run anyway**. If you do not, skip this
-> step: the phone app works with the official PC program, without the extended-hours prices.
+> step: the phone app works with the official PC program, without the extended-hours prices and Token Monitor.
 
 To check your download, run this in PowerShell and compare the result with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash PhoneBoxAgent-0.11.0-stocks-extended-win-x64.zip
+Get-FileHash PhoneBoxAgent-0.11.0-token-monitor-win-x64.zip
 ```
 
-This is the official 0.11.0 source built with the two widgets changed, the extended-hours prices added, and a shorter wait after a failed Antigravity
+This is the official 0.11.0 source built with the widget changes above, the extended-hours prices, and a shorter wait after a failed Antigravity
 quota read (3 minutes instead of 30, unless `agy` asks you to sign in). A PhoneBox update replaces it with the official
 program.
 

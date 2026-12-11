@@ -179,6 +179,8 @@ W.crypto = {
 
 const stockText = source => I18n?.tc(source) ?? source;
 const stockName = q => ((I18n?.getLang?.() || 'en').startsWith('zh') ? q.name : q.englishName || q.name) || q.code;
+import { autoPage } from './auto-page.js';
+
 // US rows show the ticker; A-share and HK codes are only numbers, so those keep their name
 const stockLabel = q => q.code.startsWith('us') ? q.code.slice(2).toUpperCase() : stockName(q);
 
@@ -278,10 +280,13 @@ W.stocks = {
     status.setAttribute('aria-live', 'polite');
     if (chartMode) {
       box.classList.add('sk-charts');
-      list.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-      list.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      // rows × columns is what one screen holds: fewer columns on a narrow widget, and rows never squash below 70px; a short widget
+      // shows one full-height row at a time (the style sheet)
+      list.style.gridTemplateColumns = `repeat(auto-fill, minmax(max(104px, calc((100% - ${(cols - 1) * 8}px) / ${cols})), 1fr))`;
+      list.style.setProperty('--sk-row', `max(70px, calc((100% - ${(rows - 1) * 8}px) / ${rows}))`);
       box.append(list);
     } else box.append(h('div', 'w-title', stockText('Stocks'), status), list);
+    const stopPaging = autoPage(box, () => [list], Number(o.rotateInterval ?? 8));
 
     const price = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
     let items = [], key = '';
@@ -307,7 +312,7 @@ W.stocks = {
     const load = every(30_000, async () => {
       try {
         const d = await api('/stocks', 'GET', 6000);
-        const quotes = (d.quotes || []).slice(0, chartMode ? rows * cols : undefined);
+        const quotes = (d.quotes || []).slice(0, 40);
         if (!quotes.length) {
           key = '';
           status.textContent = '';
@@ -360,7 +365,7 @@ W.stocks = {
         return false;
       }
     });
-    return { update: load };
+    return { update: load, destroy: stopPaging };
   },
 };
 

@@ -2856,9 +2856,17 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 /* on a chart tile the tag sits in the top right corner */
 .w-stocks .sk-tile .sk-name { display: flex; align-items: baseline; }
 .w-stocks .sk-tile .sk-tag { flex: none; letter-spacing: .06em; }
+/* more symbols than fit: the list and the grid scroll up and down (and page by themselves, widgets/auto-page.js) */
+.w-stocks .fx-list, .w-stocks .sk-grid { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.w-stocks .fx-list { justify-content: flex-start; }
+/* a swipe comes to rest on a whole row */
+.w-stocks .fx-list, .w-stocks .sk-grid { scroll-snap-type: y mandatory; }
+.w-stocks .sk-row, .w-stocks .sk-tile { scroll-snap-align: start; }
+.w-stocks .sk-row { flex: 1 0 26px; }
 .w-stocks .stale { opacity: .45; }
 .w.w-stocks.sk-charts { padding: 0; background: transparent; border-color: transparent; box-shadow: none; }
-.sk-grid { flex: 1; min-height: 0; display: grid; gap: 8px; }
+.sk-grid { flex: 1; min-height: 0; display: grid; gap: 8px; grid-auto-rows: var(--sk-row, 100%); }
+@container (max-height: 200px) { .w-stocks .sk-grid { grid-auto-rows: 100%; } }
 .sk-tile { position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 9px 11px; border-radius: 14px; }
 .sk-tile > * { display: block; position: relative; white-space: nowrap; }
 .sk-tile .sk-name { font-size: 11px; letter-spacing: .14em; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
@@ -2877,3 +2885,42 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 /* scrolling stops on a whole row */
 .fd-list { scroll-snap-type: y mandatory; }
 .fd-i { scroll-snap-align: start; }
+
+/* ---------- Token Monitor (widgets/token-monitor.js): the totals beside one tile per AI provider ---------- */
+.w.w-token-monitor { padding: 0; background: transparent; border-color: transparent; box-shadow: none; }
+.tm { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 10px; width: 100%; height: 100%; min-height: 0; text-align: left; }
+.tm-no-limits { grid-template-columns: minmax(0, 1fr); }
+.tm > .empty { grid-column: 1 / -1; }
+.tm-tile { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 10px 14px; border: 1px solid var(--line); border-radius: 18px; background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--q, #2dd4bf) 11%, transparent), transparent 70%), var(--card); }
+.tm-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.tm-title { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tm-seg { display: flex; padding: 2px; border-radius: 9px; background: var(--card); }
+.tm-seg button { border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 0 8px; height: 30px; border-radius: 7px; }
+.tm-seg button.on { background: var(--card-hi); color: var(--text); }
+.tm-big { font-size: clamp(18px, min(11cqh, 4.4cqw), 56px); font-weight: 700; line-height: 1.1; margin-top: 6px; white-space: nowrap; }
+.tm-cost { font-size: 13px; color: var(--muted); }
+.tm-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: 8px; }
+.tm-row { margin-top: 7px; }
+.tm-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; white-space: nowrap; }
+.tm-line span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.tm-track { height: 5px; margin-top: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.tm-track i { display: block; height: 100%; border-radius: 3px; background: var(--q); }
+/* tiles never squash below their content: the ones that don't fit are a swipe (or a few seconds) away */
+.tm-limits { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.tm-limits > .tm-tile { overflow: visible; }
+.tm-limits > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tm-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.tm-name i { width: 7px; height: 7px; border-radius: 50%; background: var(--q); }
+.tm-plan { font-size: 10px; font-weight: 600; color: var(--q); background: color-mix(in srgb, var(--q) 15%, transparent); padding: 2px 7px; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-windows { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 8px; padding-top: 6px; }
+.tm-windows.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+.tm-windows .tm-line { font-size: 11px; }
+.tm-reset { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+/* a small widget: one card fills it, and the next one is a swipe (or a few seconds) away */
+@container (max-width: 520px) or (max-height: 250px) {
+  .tm { position: relative; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; }
+  .tm-limits { display: contents; }
+  .tm-tile, .tm-limits > .tm-tile { overflow: hidden; scroll-snap-align: start; padding: 8px 12px; }
+  .tm-big { font-size: clamp(18px, min(18cqh, 9cqw), 40px); margin-top: 2px; }
+  .tm-windows { padding-top: 4px; gap: 5px; }
+}
