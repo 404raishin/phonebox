@@ -128,7 +128,19 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         Observe(s);
         if (s is null) { _snap = null; _control = null; _art.Clear(); return; }
         var revision = Interlocked.Read(ref _revision);
+        var snap = await Read(s, _art, revision, ct);
+        var players = _mgr!.GetSessions().ToList(); // for the "1 / 2" on Now playing and its swipe
 
+        _control = s; // the session Control/PauseAsync use is published with the snapshot that describes it
+        _snap = snap with
+        {
+            Players = players.Count, PlayerIndex = Math.Max(0, players.FindIndex(x => x.SourceAppUserModelId == s.SourceAppUserModelId)),
+        };
+    }
+
+    /// <summary>One session's track, cover and position; the cover goes into the given cache.</summary>
+    private async Task<MediaSnapshot> Read(GlobalSystemMediaTransportControlsSession s, MediaArtworkCache art, long revision, CancellationToken ct)
+    {
         var props = await s.TryGetMediaPropertiesAsync();
         var pb = s.GetPlaybackInfo();
         var tl = s.GetTimelineProperties();
@@ -138,7 +150,7 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         // Refresh after metadata events and while a new track's thumbnail is still settling.
         try
         {
-            await _art.UpdateAsync(key, revision, props.Thumbnail is { } thumb ? async token =>
+            await art.UpdateAsync(key, revision, props.Thumbnail is { } thumb ? async token =>
             {
                 using var stream = await thumb.OpenReadAsync();
                 if (stream.Size > 8 * 1024 * 1024) return null;
@@ -150,7 +162,6 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { log.LogDebug("cover art: {Msg}", ex.Message); }
 
-        var players = _mgr!.GetSessions().ToList(); // for the "1 / 2" on Now playing and its swipe
         var sampledAt = System.Diagnostics.Stopwatch.GetTimestamp();
         var rate = MediaTimeline.NormalizePlaybackRate(pb.PlaybackRate);
         var elapsedMs = tl.LastUpdatedTime.Year > 2000
@@ -159,8 +170,7 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         var durMs = (long)Math.Max(0, (tl.EndTime - tl.StartTime).TotalMilliseconds);
         var posMs = MediaTimeline.AdvancePositionMs((long)tl.Position.TotalMilliseconds, elapsedMs, playing, rate, durMs);
 
-        _control = s; // the session Control/PauseAsync use is published with the snapshot that describes it
-        _snap = new MediaSnapshot(
+        return new MediaSnapshot(
             App: MediaAppName.Friendly(s.SourceAppUserModelId),
             Title: props.Title ?? "",
             Artist: props.Artist ?? "",
@@ -168,14 +178,50 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             Playing: playing,
             PosMs: posMs,
             DurMs: durMs,
-            ArtId: Art is null ? 0 : _art.Id,
+            ArtId: art.Current is null ? 0 : art.Id,
             CanSeek: pb.Controls.IsPlaybackPositionEnabled,
             PlaybackRate: rate)
         {
             SampledAt = sampledAt, SourceId = s.SourceAppUserModelId,
-            Players = players.Count, PlayerIndex = Math.Max(0, players.FindIndex(x => x.SourceAppUserModelId == s.SourceAppUserModelId)),
         };
     }
+
+    // ---------- one app only (the Music player widget): read on request, whatever Now playing follows ----------
+    private readonly MediaArtworkCache _appArt = new();
+    private readonly SemaphoreSlim _appGate = new(1, 1);
+    public AlbumArt? AppArt => _appArt.Current;
+
+    private GlobalSystemMediaTransportControlsSession? Find(string app) =>
+        _mgr?.GetSessions().FirstOrDefault(x => PlayerApps.Matches(app, x.SourceAppUserModelId));
+
+    public async Task<MediaSnapshot?> ReadApp(string app, CancellationToken ct = default)
+    {
+        await _appGate.WaitAsync(ct);
+        try
+        {
+            if (Find(app) is { } s) return await Read(s, _appArt, 0, ct);
+            _appArt.Clear();
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogDebug("player {App}: {Msg}", app, ex.Message);
+            return null;
+        }
+        finally { _appGate.Release(); }
+    }
+
+    /// <summary>Play/pause, next, previous or seek on that app alone; false when it has no session.</summary>
+    public async Task<bool> ControlApp(string app, string action, long? ms) => Find(app) is { } s && await Run(s, action, ms);
+
+    private static async Task<bool> Run(GlobalSystemMediaTransportControlsSession s, string action, long? ms) => action switch
+    {
+        "playpause" => await s.TryTogglePlayPauseAsync(),
+        "next" => await s.TrySkipNextAsync(),
+        "prev" => await s.TrySkipPreviousAsync(),
+        "seek" when ms is { } m => await s.TryChangePlaybackPositionAsync(TimeSpan.FromMilliseconds(m).Ticks),
+        _ => false,
+    };
 
     public async Task<bool> Control(string action, long? ms)
     {
@@ -186,14 +232,7 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             if (action == "playpause") { Keys.Tap(Keys.VK_MEDIA_PLAY_PAUSE); return true; }
             return false;
         }
-        var ok = action switch
-        {
-            "playpause" => await s.TryTogglePlayPauseAsync(),
-            "next" => await s.TrySkipNextAsync(),
-            "prev" => await s.TrySkipPreviousAsync(),
-            "seek" when ms is { } m => await s.TryChangePlaybackPositionAsync(TimeSpan.FromMilliseconds(m).Ticks),
-            _ => false,
-        };
+        var ok = await Run(s, action, ms);
         try { await Poll(); } catch { }
         return ok;
     }

@@ -1,8 +1,8 @@
-# PhoneBox: Stocks, News and Token Monitor (unofficial fork)
+# PhoneBox: Stocks, News, Token Monitor and Music player (unofficial fork)
 
 **This is not the original PhoneBox.** The original project, with its documentation, features and official downloads,
 is [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox). This fork changes the **Stocks** and **News feeds** widgets,
-adds US extended-hours prices to Stocks, and adds a **Token Monitor** widget.
+adds US extended-hours prices to Stocks, and adds **Token Monitor** and **Music player** (Spotify) widgets.
 
 ## What I changed
 
@@ -86,6 +86,18 @@ today, this month or all time, the top models, and what is left of each AI limit
 - **Needs this fork's PC program** (below). Tried on Windows only.
 - The file is Token Monitor's own format, so an update of Token Monitor could break the widget.
 
+## Music player widget (Spotify)
+
+The **Now playing** widget's design, pinned to the Spotify desktop app: a video in your browser or another player never
+takes it over. Add it from **Layout › Pages › Add a widget › Music player**. Now playing stays as it was.
+
+- Cover, title, artist, position, previous / play / next, and Spotify's own volume (not the computer's master volume).
+- The volume slider is hidden when the widget is narrow, as in Now playing.
+- No Spotify account link or API key: it uses the Windows media controls.
+- Spotify in a browser tab counts as the browser, so it is not shown. Other music apps are not supported yet.
+- **Needs this fork's PC program** (below). Windows only.
+- Not fully checked: unmuting with the speaker button on the phone. Previous, next and seeking were not tried on the phone.
+
 ## When a widget is too small
 
 **Stocks** (list and charts) and **Token Monitor** no longer squash or cut off their content when you resize them:
@@ -103,23 +115,23 @@ PhoneBox. **[Tutorial and code](custom-html/)** (US tickers only).
 ## Install the APK
 
 Get the APK from [Releases](https://github.com/404raishin/phonebox/releases). It is the official 0.11.0 app with the
-Stocks and News feeds widgets changed and the Token Monitor widget added, signed with a different key.
+Stocks and News feeds widgets changed and the Token Monitor and Music player widgets added, signed with a different key.
 
 1. Install the official PhoneBox 0.11.0 on your computer first, from the
    [original project](https://github.com/ersinkoc/phonebox).
 2. Turn off automatic updates in its settings.
 3. Remove the official phone app (this clears its data on the phone): `adb uninstall net.oxog.phonebox.deskpanel`
-4. Install this one: `adb install PhoneBox-0.11.0-token-monitor.apk`
+4. Install this one: `adb install PhoneBox-0.11.0-music-player.apk`
 
-If you already have an earlier APK from this fork, skip step 3 and run `adb install -r PhoneBox-0.11.0-token-monitor.apk`.
+If you already have an earlier APK from this fork, skip step 3 and run `adb install -r PhoneBox-0.11.0-music-player.apk`.
 
 This build does not update itself.
 
 ## PC program (Windows x64)
 
-You need this for the Token Monitor widget and for the pre-market, post-market and overnight prices. It also makes the **Live preview** in PhoneBox
+You need this for the Token Monitor and Music player widgets and for the pre-market, post-market and overnight prices. It also makes the **Live preview** in PhoneBox
 Settings match the phone. Replace the program on your computer with this fork's build
-(`PhoneBoxAgent-0.11.0-token-monitor-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
+(`PhoneBoxAgent-0.11.0-music-player-win-x64.zip` in [Releases](https://github.com/404raishin/phonebox/releases)):
 
 1. Install the official PhoneBox 0.11.0 first and keep automatic updates off.
 2. Quit PhoneBox from its tray icon.
@@ -129,12 +141,12 @@ Settings match the phone. Replace the program on your computer with this fork's 
 > [!WARNING]
 > **Windows will warn you about this program.** It is not code-signed, so you may see "Windows protected your PC" or an
 > unknown publisher message. If you trust this fork, click **More info**, then **Run anyway**. If you do not, skip this
-> step: the phone app works with the official PC program, without the extended-hours prices and Token Monitor.
+> step: the phone app works with the official PC program, without the extended-hours prices, Token Monitor and Music player.
 
 To check your download, run this in PowerShell and compare the result with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash PhoneBoxAgent-0.11.0-token-monitor-win-x64.zip
+Get-FileHash PhoneBoxAgent-0.11.0-music-player-win-x64.zip
 ```
 
 This is the official 0.11.0 source built with the widget changes above, the extended-hours prices, and a shorter wait after a failed Antigravity

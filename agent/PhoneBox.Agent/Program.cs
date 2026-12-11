@@ -1522,8 +1522,9 @@ app.MapGet("/api/phones", (ConfigStore cfg) =>
     }).OrderByDescending(p => p.lastSeen ?? 0));
 });
 
-app.MapGet("/api/art", (MediaMonitor media) =>
-    media.Art is { } art ? Results.File(art.Bytes, art.Mime) : Results.NotFound());
+// ?player=1: the Music player widget's cover. The phone app loads images only from a fixed list of paths, so it shares this one.
+app.MapGet("/api/art", (int? player, MediaMonitor media) =>
+    (player == 1 ? media.AppArt : media.Art) is { } art ? Results.File(art.Bytes, art.Mime) : Results.NotFound());
 
 // A Now playing or Synced lyrics widget on screen asks every few seconds: the agent reads the players every second
 // only while one does (on macOS each reading starts nowplaying-cli, #523)
@@ -1542,6 +1543,30 @@ app.MapPost("/api/media/{action}", async (string action, long? ms, MediaMonitor 
     }, ct);
     StateSignal.Poke();
     return outcome.Ok ? Results.Json(new { ok = true, media = outcome.Media }) : Results.BadRequest();
+});
+
+// The Music player widget: one app's session only (Spotify), whatever else is playing
+static bool PlayerAllowed(ConfigStore cfg, string? app) =>
+    PlayerApps.Known(app) && cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "music-player");
+app.MapGet("/api/player", async (string? app, MediaMonitor media, ControlDeck deck, ConfigStore cfg, CancellationToken ct) =>
+{
+    if (!PlayerAllowed(cfg, app)) return Results.NotFound();
+    var snap = await media.ReadApp(app!, ct);
+    return Results.Json(new { media = snap, audio = deck.MediaAppAudio(snap) });
+});
+app.MapPost("/api/player/volume", async (string? app, int? level, string? op, MediaMonitor media, ControlDeck deck, ConfigStore cfg) =>
+{
+    if (!PlayerAllowed(cfg, app)) return Results.NotFound();
+    // the app's own volume or nothing: never the computer's master volume
+    var result = deck.SetMediaAppVolume(await media.ReadApp(app!), level, op);
+    return result.Outcome == MediaVolumeOutcome.Applied ? Results.Json(new { ok = true }) : Results.BadRequest();
+});
+app.MapPost("/api/player/{action}", async (string action, string? app, long? ms, MediaMonitor media, ConfigStore cfg) =>
+{
+    if (!PlayerAllowed(cfg, app)) return Results.NotFound();
+    var ok = await media.ControlApp(app!, action, ms);
+    if (ok) StateSignal.Poke();
+    return ok ? Results.Json(new { ok = true }) : Results.BadRequest();
 });
 
 // Now Playing swipes between the players that have a media session (Windows)

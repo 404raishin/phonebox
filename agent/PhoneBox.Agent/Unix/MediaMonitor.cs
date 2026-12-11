@@ -938,6 +938,11 @@ public sealed class MediaMonitor : BackgroundService
     /// <summary>Swiping between players is Windows only for now.</summary>
     public Task<bool> Select(int step) => Task.FromResult(false);
 
+    // the Music player widget's one-app reading is Windows only
+    public AlbumArt? AppArt => null;
+    public Task<MediaSnapshot?> ReadApp(string app, CancellationToken ct = default) => Task.FromResult<MediaSnapshot?>(null);
+    public Task<bool> ControlApp(string app, string action, long? ms) => Task.FromResult(false);
+
     internal async Task<bool> ControlMacSystemMedia(string action, long? ms, Func<string, string[], string?>? runTool = null)
     {
         string[]? args = action switch
