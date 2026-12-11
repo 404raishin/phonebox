@@ -96,7 +96,6 @@ takes it over. Add it from **Layout › Pages › Add a widget › Music player*
 - No Spotify account link or API key: it uses the Windows media controls.
 - Spotify in a browser tab counts as the browser, so it is not shown. Other music apps are not supported yet.
 - **Needs this fork's PC program** (below). Windows only.
-- Previous, next and seeking have not been tried on the phone yet.
 
 ## When a widget is too small
 
